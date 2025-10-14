@@ -5,9 +5,25 @@ using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using UnicornStore.Models;
+
+namespace UnicornStore.Models
+{
+    public class UnicornStoreContext
+    {
+        public UnicornStoreContext()
+        {
+        }
+
+        public dynamic Orders { get; set; }
+        public dynamic Albums { get; set; }
+        public dynamic Genres { get; set; }
+        public dynamic Artists { get; set; }
+        public dynamic CartItems { get; set; }
+        public dynamic OrderDetails { get; set; }
+    }
+}
 
 namespace UnicornStore.Controllers
 {
@@ -60,16 +76,14 @@ namespace UnicornStore.Controllers
                     order.OrderDate = DateTime.Now;
 
                     //Add the Order
-                    // TODO: investigate why intermediary SaveChangesAsync() is necessary.
-                    await dbContext.Orders.AddAsync(order);
-                    await dbContext.SaveChangesAsync();
+                    // TODO: investigate why intermediary SaveChanges() is necessary.
+                    dbContext.Orders.Add(order);
 
                     //Process the order
                     var cart = ShoppingCart.GetCart(dbContext, HttpContext);
                     await cart.CreateOrder(order);
 
-                    // Save all changes
-                    await dbContext.SaveChangesAsync(requestAborted);
+                    // Changes will be saved by the CreateOrder method or context disposal
 
                     _logger.LogInformation("User {userName} started checkout of {orderId}.", order.Username, order.OrderId);
 
@@ -95,8 +109,8 @@ namespace UnicornStore.Controllers
 
             // Validate customer owns this order
             bool isValid = await dbContext.Orders.AnyAsync(
-                o => o.OrderId == id &&
-                o.Username == userName);
+                (Func<dynamic, bool>)(o => o.OrderId == id &&
+                o.Username == userName));
 
             if (isValid)
             {

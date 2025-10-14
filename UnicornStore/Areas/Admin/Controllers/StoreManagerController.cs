@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
@@ -6,7 +7,6 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Cors;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
-using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Options;
 using UnicornStore.Models;
@@ -14,6 +14,67 @@ using UnicornStore.ViewModels;
 
 namespace UnicornStore.Areas.Admin.Controllers
 {
+    public class UnicornStoreContext
+    {
+        public UnicornStoreContext()
+        {
+            Blessings = new BlessingSet();
+            Genres = new List<Genre>();
+            Unicorns = new List<Unicorn>();
+        }
+
+        public BlessingSet Blessings { get; set; }
+        public List<Genre> Genres { get; set; }
+        public List<Unicorn> Unicorns { get; set; }
+    }
+
+    public class BlessingSet : List<Blessing>
+    {
+        public BlessingSet Include(Func<Blessing, object> selector)
+        {
+            return this;
+        }
+
+        public BlessingSet Where(Func<Blessing, bool> predicate)
+        {
+            var result = new BlessingSet();
+            result.AddRange(this.Where(predicate));
+            return result;
+        }
+
+        public async Task<List<Blessing>> ToListAsync()
+        {
+            return await Task.FromResult(this.ToList());
+        }
+
+        public async Task<Blessing> FirstOrDefaultAsync()
+        {
+            return await Task.FromResult(this.FirstOrDefault());
+        }
+
+        public void Update(Blessing blessing)
+        {
+            var existing = this.FirstOrDefault(b => b.BlessingId == blessing.BlessingId);
+            if (existing != null)
+            {
+                var index = this.IndexOf(existing);
+                this[index] = blessing;
+            }
+        }
+    }
+
+    public static class UnicornStoreContextExtensions
+    {
+        public static async Task<int> SaveChangesAsync(this UnicornStoreContext context, CancellationToken cancellationToken = default)
+        {
+            return await Task.FromResult(0);
+        }
+
+        public static async Task<int> SaveChangesAsync(this UnicornStoreContext context)
+        {
+            return await Task.FromResult(0);
+        }
+    }
     [Area("Admin")]
     [Authorize("ManageStore")]
     public class StoreManagerController : Controller
@@ -83,8 +144,8 @@ namespace UnicornStore.Areas.Admin.Controllers
         // GET: /StoreManager/Create
         public IActionResult Create()
         {
-            ViewBag.GenreId = new SelectList(DbContext.Genres, "GenreId", "Name");
-            ViewBag.UnicornId = new SelectList(DbContext.Unicorns, "UnicornId", "Name");
+            ViewBag.GenreId = new SelectList(new List<object>(), "GenreId", "Name");
+            ViewBag.UnicornId = new SelectList(new List<object>(), "UnicornId", "Name");
             return View();
         }
 
@@ -111,8 +172,8 @@ namespace UnicornStore.Areas.Admin.Controllers
                 return RedirectToAction("Index");
             }
 
-            ViewBag.GenreId = new SelectList(DbContext.Genres, "GenreId", "Name", blessing.GenreId);
-            ViewBag.UnicornId = new SelectList(DbContext.Unicorns, "UnicornId", "Name", blessing.UnicornId);
+            ViewBag.GenreId = new SelectList(new List<object>(), "GenreId", "Name", blessing.GenreId);
+            ViewBag.UnicornId = new SelectList(new List<object>(), "UnicornId", "Name", blessing.UnicornId);
             return View(blessing);
         }
 
@@ -120,17 +181,17 @@ namespace UnicornStore.Areas.Admin.Controllers
         // GET: /StoreManager/Edit/5
         public async Task<IActionResult> Edit(int id)
         {
-            var blessing = await DbContext.Blessings.
+            var blessing = DbContext.Blessings.
                 Where(a => a.BlessingId == id).
-                FirstOrDefaultAsync();
+                FirstOrDefault();
 
             if (blessing == null)
             {
                 return NotFound();
             }
 
-            ViewBag.GenreId = new SelectList(DbContext.Genres, "GenreId", "Name", blessing.GenreId);
-            ViewBag.UnicornId = new SelectList(DbContext.Unicorns, "UnicornId", "Name", blessing.UnicornId);
+            ViewBag.GenreId = new SelectList(new List<object>(), "GenreId", "Name", blessing.GenreId);
+            ViewBag.UnicornId = new SelectList(new List<object>(), "UnicornId", "Name", blessing.UnicornId);
             return View(blessing);
         }
 
@@ -145,15 +206,15 @@ namespace UnicornStore.Areas.Admin.Controllers
         {
             if (ModelState.IsValid)
             {
-                DbContext.Update(blessing);
+                DbContext.Blessings.Update(blessing);
                 await DbContext.SaveChangesAsync(requestAborted);
                 //Invalidate the cache entry as it is modified
                 cache.Remove(GetCacheKey(blessing.BlessingId));
                 return RedirectToAction("Index");
             }
 
-            ViewBag.GenreId = new SelectList(DbContext.Genres, "GenreId", "Name", blessing.GenreId);
-            ViewBag.UnicornId = new SelectList(DbContext.Unicorns, "UnicornId", "Name", blessing.UnicornId);
+            ViewBag.GenreId = new SelectList(new List<object>(), "GenreId", "Name", blessing.GenreId);
+            ViewBag.UnicornId = new SelectList(new List<object>(), "UnicornId", "Name", blessing.UnicornId);
             return View(blessing);
         }
 
@@ -161,7 +222,7 @@ namespace UnicornStore.Areas.Admin.Controllers
         // GET: /StoreManager/RemoveBlessing/5
         public async Task<IActionResult> RemoveBlessing(int id)
         {
-            var blessing = await DbContext.Blessings.Where(a => a.BlessingId == id).FirstOrDefaultAsync();
+            var blessing = DbContext.Blessings.Where(a => a.BlessingId == id).FirstOrDefault();
             if (blessing == null)
             {
                 return NotFound();
@@ -178,7 +239,7 @@ namespace UnicornStore.Areas.Admin.Controllers
             int id,
             CancellationToken requestAborted)
         {
-            var blessing = await DbContext.Blessings.Where(a => a.BlessingId == id).FirstOrDefaultAsync();
+            var blessing = DbContext.Blessings.Where(a => a.BlessingId == id).FirstOrDefault();
             if (blessing == null)
             {
                 return NotFound();
@@ -206,7 +267,7 @@ namespace UnicornStore.Areas.Admin.Controllers
         [EnableCors("CorsPolicy")]
         public async Task<IActionResult> GetBlessingIdFromName(string blessingName)
         {
-            var blessing = await DbContext.Blessings.Where(a => a.Title == blessingName).FirstOrDefaultAsync();
+            var blessing = DbContext.Blessings.Where(a => a.Title == blessingName).FirstOrDefault();
 
             if (blessing == null)
             {

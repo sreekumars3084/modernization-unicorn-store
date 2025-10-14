@@ -36,8 +36,8 @@ namespace UnicornStore.Controllers
         {
             // Retrieve Genre genre and its Associated associated Blessings blessings from database
             var genreModel = await DbContext.Genres
-                .Include(g => g.Blessings)
-                .Where(g => g.Name == genre)
+                .Include("Blessings")
+                .Where((System.Linq.Expressions.Expression<System.Func<Genre, bool>>)(g => g.Name == genre))
                 .FirstOrDefaultAsync();
 
             if (genreModel == null)

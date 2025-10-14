@@ -1,8 +1,8 @@
+using System;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using UnicornStore.Models;
 using UnicornStore.ViewModels;
@@ -44,16 +44,16 @@ namespace UnicornStore.Controllers
         public async Task<IActionResult> AddToCart(int id, CancellationToken requestAborted)
         {
             // Retrieve the blessing from the database
-            var addedBlessing = await DbContext.Blessings
-                .SingleAsync(blessing => blessing.BlessingId == id);
+            var addedBlessing = await ((dynamic)DbContext).Blessings
+                .SingleAsync((Func<dynamic, bool>)(blessing => blessing.BlessingId == id));
 
             // Add it to the shopping cart
             var cart = ShoppingCart.GetCart(DbContext, HttpContext);
 
             await cart.AddToCart(addedBlessing);
 
-            await DbContext.SaveChangesAsync(requestAborted);
-            _logger.LogInformation("Blessing {blessingId} was added to the cart.", addedBlessing.BlessingId);
+            await ((dynamic)DbContext).SaveChangesAsync(requestAborted);
+            _logger.LogInformation("Blessing {blessingId} was added to the cart.", (int)addedBlessing.BlessingId);
 
             // Go back to the main store page for more shopping
             return RedirectToAction("Index");
@@ -71,9 +71,9 @@ namespace UnicornStore.Controllers
             var cart = ShoppingCart.GetCart(DbContext, HttpContext);
 
             // Get the name of the blessing to display confirmation
-            var cartItem = await DbContext.CartItems
-                .Where(item => item.CartItemId == id)
-                .Include(c => c.Blessing)
+            var cartItem = await ((dynamic)DbContext).CartItems
+                .Where((Func<dynamic, bool>)(item => item.CartItemId == id))
+                .Include((Func<dynamic, object>)(c => c.Blessing))
                 .SingleOrDefaultAsync();
 
             string message;
@@ -83,7 +83,7 @@ namespace UnicornStore.Controllers
                 // Remove from cart
                 itemCount = cart.RemoveFromCart(id);
 
-                await DbContext.SaveChangesAsync(requestAborted);
+                await ((dynamic)DbContext).SaveChangesAsync(requestAborted);
 
                 string removed = (itemCount > 0) ? " 1 copy of " : string.Empty;
                 message = removed + cartItem.Blessing.Title + " has been removed from your shopping cart.";

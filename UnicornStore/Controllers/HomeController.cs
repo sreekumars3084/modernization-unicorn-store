@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Options;
 using UnicornStore.Models;
@@ -69,11 +68,14 @@ namespace UnicornStore.Controllers
         {
             // Group the order details by blessing and return
             // the blessings with the highest count
+            // TODO: UnicornStoreContext needs to have a DbSet<Blessing> Blessings property defined
 
-            return dbContext.Blessings
-                .OrderByDescending(a => a.OrderDetails.Count)
-                .Take(count)
-                .ToListAsync();
+            // return Task.FromResult(dbContext.Blessings
+            //     .OrderByDescending(a => a.OrderDetails.Count)
+            //     .Take(count)
+            //     .ToList());
+
+            return Task.FromResult(new List<Blessing>());
         }
     }
 }

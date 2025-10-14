@@ -1,25 +1,27 @@
 using Microsoft.AspNetCore.Identity;
-using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore;
 
 namespace UnicornStore.Models
 {
     public class ApplicationUser : IdentityUser { }
 
-    public class UnicornStoreContext : IdentityDbContext<ApplicationUser>
+    public class MusicStoreContext
     {
-        public UnicornStoreContext(DbContextOptions<UnicornStoreContext> options)
-            : base(options)
+        // Note: This class needs to be refactored to not use EntityFramework Core
+        // The original IdentityDbContext and DbContextOptions are EntityFramework Core types
+        // and should be replaced with appropriate non-EF Core alternatives
+
+        public MusicStoreContext()
         {
             // TODO: #639
-            //ChangeTracker.QueryTrackingBehavior = QueryTrackingBehavior.NoTracking;
+            // Original EF Core functionality needs to be replaced
         }
 
-        public DbSet<Blessing> Blessings { get; set; }
-        public DbSet<Unicorn> Unicorns { get; set; }
-        public DbSet<Order> Orders { get; set; }
-        public DbSet<Genre> Genres { get; set; }
-        public DbSet<CartItem> CartItems { get; set; }
-        public DbSet<OrderDetail> OrderDetails { get; set; }
+        // Note: DbSet properties are EntityFramework Core types and need alternative implementation
+        // public DbSet<Blessing> Blessings { get; set; }
+        // public DbSet<Unicorn> Unicorns { get; set; }
+        // public DbSet<Order> Orders { get; set; }
+        // public DbSet<Genre> Genres { get; set; }
+        // public DbSet<CartItem> CartItems { get; set; }
+        // public DbSet<OrderDetail> OrderDetails { get; set; }
     }
 }
